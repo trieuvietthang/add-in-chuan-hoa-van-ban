@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\cases\m4-refs.ps1"
 . "$PSScriptRoot\cases\m5-spell.ps1"
 . "$PSScriptRoot\cases\m6-profile-ui.ps1"
+. "$PSScriptRoot\cases\m7-points.ps1"
 $pass = 0; $fail = 0; $skip = 0
 $sw = [Diagnostics.Stopwatch]::StartNew()
 function Report($name, $ok, $detail = '') { Write-Result $name $ok $detail; if ($ok) { $script:pass++ } else { $script:fail++ } }
@@ -50,7 +51,7 @@ else {
         $xml = New-Object Xml.XmlDocument; $xml.LoadXml($xmlText)
         $src = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\src\ui\modRibbon.bas'))
         $missing = @()
-        foreach ($attr in 'onAction', 'getLabel', 'getVisible', 'getSelectedItemID', 'onLoad') {
+        foreach ($attr in 'onAction', 'getLabel', 'getVisible', 'getSelectedItemID', 'getSelectedItemIndex', 'getItemCount', 'getItemLabel', 'getItemID', 'onLoad') {
             foreach ($n in $xml.SelectNodes("//*[@$attr]")) {
                 $proc = ($n.GetAttribute($attr) -split '\.')[-1]
                 if ($src -notmatch "(?m)^\s*Public (Sub|Function) $proc\(") { $missing += $proc }
@@ -70,6 +71,8 @@ else {
         foreach ($r in (Invoke-M5Tests $w)) { Report $r.Name $r.Ok $r.Detail }
         # 10. M6 (form sua ho so)
         foreach ($r in (Invoke-M6Tests $w $dir)) { Report $r.Name $r.Ok $r.Detail }
+        # 11. M7 (thu tu diem, pham vi Dieu, kieu Khoan)
+        foreach ($r in (Invoke-M7Tests $w $dir)) { Report $r.Name $r.Ok $r.Detail }
         $dm.Close(0)
     } catch { Report 'harness' $false $_.Exception.Message }
     finally { Stop-TestWord $w; Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue }

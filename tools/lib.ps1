@@ -10,10 +10,16 @@ function Get-TempWorkDir {
     return $d
 }
 
+function Get-SessionWord {
+    # Chỉ Word trong phiên Windows hiện tại: Word của tài khoản khác trên cùng máy không liên quan và không được đụng tới.
+    $sid = (Get-Process -Id $PID).SessionId
+    Get-Process WINWORD -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $sid }
+}
+
 function Assert-NoUserWord {
     # Từ chối chạy nếu Word của người dùng đang mở (tránh COM dính vào phiên đó).
-    for ($i = 0; $i -lt 10 -and (Get-Process WINWORD -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }  # chờ tiến trình vừa Quit thoát hẳn
-    $p = Get-Process WINWORD -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 10 -and (Get-SessionWord); $i++) { Start-Sleep -Milliseconds 500 }  # chờ tiến trình vừa Quit thoát hẳn
+    $p = Get-SessionWord
     if ($p) {
         throw "Word đang chạy (PID $($p.Id -join ',')). Hãy lưu và đóng Word rồi chạy lại; script không tự đóng Word của bạn."
     }
@@ -35,7 +41,7 @@ function Stop-TestWord($w) {
     try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($w) } catch {}
     [GC]::Collect(); [GC]::WaitForPendingFinalizers()
     # Tiến trình mồ côi do chính script tạo: chỉ dọn khi không còn cửa sổ nào (an toàn vì Assert-NoUserWord đã bảo đảm không có Word của người dùng lúc bắt đầu)
-    Get-Process WINWORD -ErrorAction SilentlyContinue | Where-Object { -not $_.MainWindowHandle } | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-SessionWord | Where-Object { -not $_.MainWindowHandle } | Stop-Process -Force -ErrorAction SilentlyContinue
 }
 
 function Write-Result($name, $ok, $detail = '') {

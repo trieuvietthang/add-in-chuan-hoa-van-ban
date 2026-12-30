@@ -28,7 +28,7 @@ function Invoke-M1Tests($w) {
         $d = New-TestDoc $w $body
         for ($i = 1; $i -le 7; $i++) { Set-Level $w $d $i $hd[$i-1] 'HopDong' }
         $ls = Get-ListStrings $d
-        Check 'KB-A1 happy' @('Điều 1.', '1.1', '1.2', 'a)', '(i)', 'Điều 2.', '2.1') $ls
+        Check 'KB-A1 happy' @('Điều 1.', '1.', '2.', 'a)', '(i)', 'Điều 2.', '1.') $ls
         Check 'KB-A1 style' @('01Dieu', '02Khoan', '02Khoan', '03Diem', '04Tiet', '01Dieu', '02Khoan') (Get-Styles $d)
         Check 'KB-A1 text-unchanged' $body (Get-Texts $d)
         $lt1 = $d.ListTemplates.Count
@@ -39,7 +39,7 @@ function Invoke-M1Tests($w) {
         # chèn thêm Điều giữa -> số sau tự cập nhật
         $d.Paragraphs.Item(4).Range.InsertParagraphBefore()
         Set-Level $w $d 4 1 'HopDong'
-        Check 'KB-A1 insert-renumber' @('Điều 1.', '1.1', '1.2', 'Điều 2.', 'a)', '(i)', 'Điều 3.', '3.1') (Get-ListStrings $d)
+        Check 'KB-A1 insert-renumber' @('Điều 1.', '1.', '2.', 'Điều 2.', 'a)', '(i)', 'Điều 3.', '1.') (Get-ListStrings $d)
         $d.Close(0)
         # undo
         $d = New-TestDoc $w $body
@@ -75,9 +75,9 @@ function Invoke-M1Tests($w) {
         $d = New-TestDoc $w @('Dieu', 'Khoan', 'Khoan 2')
         Set-Level $w $d 1 1 'HopDong'; Set-Level $w $d 2 2 'HopDong'; Set-Level $w $d 3 2 'HopDong'
         [void](Invoke-Macro $w 'modApi.ChangeLevelParas' @([string]$d.Name, 3, 3, 1, 'HopDong'))
-        Check 'KB-A3 tang-cap' @('Điều 1.', '1.1', 'a)') (Get-ListStrings $d)
+        Check 'KB-A3 tang-cap' @('Điều 1.', '1.', 'a)') (Get-ListStrings $d)
         [void](Invoke-Macro $w 'modApi.ChangeLevelParas' @([string]$d.Name, 3, 3, -1, 'HopDong'))
-        Check 'KB-A3 giam-cap' @('Điều 1.', '1.1', '1.2') (Get-ListStrings $d)
+        Check 'KB-A3 giam-cap' @('Điều 1.', '1.', '2.') (Get-ListStrings $d)
         $d.Close(0)
     } catch { Add-Res 'KB-A3' $false $_.Exception.Message }
 
@@ -89,7 +89,7 @@ function Invoke-M1Tests($w) {
         Add-Res 'KB-A4 preview' ($pv -ne '' -and ($pv -split "`n").Count -ge 7) "dòng xem trước: $(($pv -split "`n").Count)"
         $n = (Invoke-Macro $w 'modApi.ConvertTypedParas' @([string]$d.Name, 0, 0, 'HopDong'))
         Add-Res 'KB-A4 count' ($n -eq 7) "đã chuyển $n"
-        Check 'KB-A4 list' @('Điều 1.', '1.1', '1.2', 'a)', '(i)', 'Điều 2.', '2.1', '') (Get-ListStrings $d)
+        Check 'KB-A4 list' @('Điều 1.', '1.', '2.', 'a)', '(i)', 'Điều 2.', '1.', '') (Get-ListStrings $d)
         Check 'KB-A4 text-sau-bo-so' @('Pham vi', 'Khoan mot', 'Khoan hai', 'diem', 'tiet', 'Doi tuong', 'Khoan', 'Doan van thuong khong danh so') (Get-Texts $d)
         $d.Close(0)
     } catch { Add-Res 'KB-A4' $false $_.Exception.Message }
@@ -113,7 +113,7 @@ function Invoke-M1Tests($w) {
         Set-Level $w $d 1 3 'QuyDinh'; Set-Level $w $d 2 4 'QuyDinh'
         Check 'PROFILE switch HD->QD' @('Điều 1.', '1.') (Get-ListStrings $d)
         Set-Level $w $d 1 1 'HopDong'; Set-Level $w $d 2 2 'HopDong'
-        Check 'PROFILE switch QD->HD' @('Điều 1.', '1.1') (Get-ListStrings $d)
+        Check 'PROFILE switch QD->HD' @('Điều 1.', '1.') (Get-ListStrings $d)
         $d.Close(0)
     } catch { Add-Res 'PROFILE switch' $false $_.Exception.Message }
 
@@ -126,7 +126,7 @@ function Invoke-M1Tests($w) {
         $d = $w.Documents.Open($p)
         Set-Level $w $d 1 1 'HopDong'
         Add-Res 'PERSIST reopen-lt' ($d.ListTemplates.Count -eq $c1) "ListTemplates $c1 -> $($d.ListTemplates.Count)"
-        Check 'PERSIST reopen-list' @('Điều 1.', '1.1', '1.2', 'a)', '(i)', 'Điều 2.', '2.1') (Get-ListStrings $d)
+        Check 'PERSIST reopen-list' @('Điều 1.', '1.', '2.', 'a)', '(i)', 'Điều 2.', '1.') (Get-ListStrings $d)
         $d.Close(0); Remove-Item $p -ErrorAction SilentlyContinue
     } catch { Add-Res 'PERSIST' $false $_.Exception.Message }
 

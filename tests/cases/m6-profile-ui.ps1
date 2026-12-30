@@ -36,7 +36,7 @@ function Invoke-M6Tests($w, $workDir) {
         [void](Invoke-Macro $w 'modConfig.SetConfigDir' @($cfg2))
         $nd = [string](Join-Path $cfg2 'standards\ND30.ini')
         $r0 = [string](Invoke-Macro $w 'modApi.FormTest' @([int]0, 'base', '', ''))
-        Add-Res 'M6 form-nap' ($r0 -eq '6|3|6|') $r0
+        Add-Res 'M6 form-nap' ($r0 -eq '6|3|7|') $r0
         $r1 = [string](Invoke-Macro $w 'modApi.FormTest' @([int]0, 'base', 'size', '14'))
         $t1 = [IO.File]::ReadAllText($nd, [Text.Encoding]::UTF8)
         Add-Res 'M6 form-luu' (($t1 -match '(?m)^size=14\r?$') -and ($t1 -match '(?m)^size=A4\r?$') -and ($r1 -match '\b1\b')) $r1

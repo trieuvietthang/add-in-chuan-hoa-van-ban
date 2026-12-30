@@ -86,6 +86,23 @@ Mỗi quyết định kiến trúc/nghiệp vụ lớn: 1 mục. Không xóa m�
 - **Kỹ thuật:** `VBComponents.Import` file `.frm` lỗi `&H80004005` trong Word ẩn (kể cả form rỗng) → `build.ps1` tạo UserForm bằng `VBComponents.Add(3)`, đặt kích thước từ phần đầu `.frm` và nạp mã bằng `CodeModule.AddFromString`. Sự kiện Change của điều khiển dựng động có thể chưa chạy trong `UserForm_Initialize` → gọi nạp tệp đầu tiên tường minh.
 - **Đánh đổi:** không sửa được cặp sai–đúng/nhóm biến thể (nhiều dòng, khóa tự do) bằng form; hồ sơ mới/số cấp đổi vẫn sửa tệp.
 
+## ADR-017 — Số trang và căn đều theo NĐ 30/2020 (2026-12-30)
+- **Trạng thái:** Chốt.
+- **Bối cảnh:** đối chiếu Phụ lục I cho thấy `ND30.ini` đặt số trang ở chân trang, ẩn số ở trang đầu của mọi section, và không căn đều đoạn thường.
+- **Quyết định:** `where=header`. Số trang nằm riêng một đoạn ở phía đối diện bị gỡ (tránh hai số khi văn bản đã qua bản cũ hoặc đổi chuẩn); đoạn có chữ khác (vd "Trang 1") giữ nguyên. Chỉ ẩn số ở trang đầu của section 1 và của section đánh số lại từ 1 (phụ lục). Section sau có tiêu đề riêng ở trang đầu: giữ tiêu đề, thêm số.
+- Thêm khóa `[base] align=justify` (không có khóa → không đụng căn lề). Căn đều đặt trực tiếp ở đoạn thân đang căn trái, **không** đặt ở style Normal, vì bảng và đầu/chân trang kế thừa Normal; bỏ qua đoạn có Shift+Enter, đề mục, mục lục, style cấp.
+- **Đánh đổi:** chân trang có "Trang X" tự gõ sẽ cùng tồn tại với số ở lề trên; người dùng tự xóa nếu muốn.
+- Script test chỉ xét Word trong phiên Windows hiện tại (`Get-SessionWord`), để không đóng nhầm Word của tài khoản khác.
+
+## ADR-018 — Điểm theo bảng chữ cái tiếng Việt, phạm vi Điều, kiểu Khoản (2026-12-30)
+- **Trạng thái:** Chốt. Người dùng chọn Khoản hợp đồng mặc định `1.`.
+- **Bối cảnh:** chạy thử hợp đồng thật: Khoản `1.` không được nhận (hồ sơ chỉ nhận `1.1`), Điểm chạy liên tục trong cả Điều, "đ)" thành "e)". Word không có kiểu số a b c d đ e g; `numFmt=custom` trong OOXML bị Word bỏ qua (đã thử).
+- **Quyết định:**
+  - `numstyle=vietletter`: cấp Điểm dùng 4 cấp Word liền nhau: style gốc (a–d, e), `_2` ("đ" cố định), `_3` (bắt đầu từ g), `_4` (bắt đầu từ k). Cấp hồ sơ phía sau lùi 3 bậc (Tiết của hợp đồng là cấp Word 7), nên hồ sơ có tối đa 6 cấp. `modPoints.FixRange` gán style theo thứ tự điểm trong khoản; `LevelOfStyle` coi style phụ là cùng cấp.
+  - `within=C`: số gõ tay chỉ được chuyển khi nằm trong cấp C (Điều). Phạm vi kết thúc ở đề mục ngang/cao hơn Điều hoặc dòng khớp `scopeend` (Phụ lục).
+  - `choices`: mẫu số Khoản chọn nhanh trên ribbon; lựa chọn lưu vào tệp hồ sơ.
+- **Đánh đổi:** chèn/xóa/đổi chỗ điểm bằng tay thì phải bấm "Sắp lại thứ tự điểm" (hoặc bất kỳ nút cấp nào trong khoản đó) mới đúng dãy. Dãy đúng tới 21 điểm (hết "v"). Văn bản đã đánh số `1.1` theo hồ sơ cũ sẽ theo kiểu đang chọn ở lần chạy lệnh đánh số kế tiếp.
+
 ## Mẫu ADR
 ```
 ## ADR-00N — Tiêu đề
@@ -105,3 +122,5 @@ Mỗi quyết định kiến trúc/nghiệp vụ lớn: 1 mục. Không xóa m�
 | 0.6.0 (M6) | 2026-11-25 | `install.ps1` (cài/gỡ/DryRun/sao lưu), `package.ps1` (zip), hướng dẫn `docs/11`. | KB-G |
 | 0.6.1 (M6) | 2026-11-25 | Form "Sửa hồ sơ…" (nút trong nhóm Hồ sơ): sửa chuẩn NĐ30/ISO, hồ sơ đánh số, ngưỡng chính tả; kiểm tra giá trị, `.bak`. 114 test xanh. | KB-G |
 | 0.6.2 | 2026-11-26 | Tăng tốc chính tả (KB-E1 chập chờn trên laptop: 3,7–10,8 s, ngưỡng 5 s): bảng bigram chuyển từ `Scripting.Dictionary` sang bảng băm mảng (nạp 2,0 → 0,4 s, tra 9 → 3 µs); ghi nhớ kết quả W3/W5 theo chữ trong một lần chạy; chuỗi đoạn văn truyền `ByRef`. 3.000 đoạn: lặp lại 5,4 → ~2 s, lần đầu 9–12 → ~6 s (máy bận). Thêm test `KB-E1 3000-doan-lan-dau`. Kết quả báo lỗi không đổi. 115 test xanh. | KB-E1, D3 |
+| 0.6.3-dev | 2026-12-30 | Chuẩn NĐ 30: số trang giữa lề trên, chỉ ẩn trang thứ nhất, gỡ số trang cũ ở chân trang; căn đều đoạn thân (ADR-017). Script test chỉ xét Word trong phiên Windows hiện tại. 128 test xanh. | KB-B1, F1 |
+| 0.7.0-dev | 2026-12-30 | Hợp đồng: Khoản mặc định `1.`, nhận số gõ tay `1.` và `1.1`, chỉ chuyển trong phạm vi Điều; Điểm a b c d đ e g h i k…; nút "Sắp lại thứ tự điểm", ô chọn "Kiểu Khoản" (ADR-018). `install.ps1` chỉ xét Word của phiên hiện tại. 158 test xanh; bản sao hợp đồng thật: 160/160 số trùng số gõ tay. | KB-A4, A9, A10 |

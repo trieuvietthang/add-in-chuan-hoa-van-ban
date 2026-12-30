@@ -8,7 +8,7 @@ Mỗi kịch bản có ID (`KB-xx`) — test, commit và issue phải trích ID 
 ### KB-A1 (P0) Áp bộ đánh số "Hợp đồng"
 - **Cho** văn bản có các đoạn tiêu đề điều khoản chưa đánh số.
 - **Khi** người dùng chọn các đoạn (hoặc cả văn bản) và bấm "Đánh số → Hợp đồng".
-- **Thì** cấp 1 = `Điều 1.`, cấp 2 = `1.1.`, cấp 3 = `a)`, cấp 4 = `-`; số là list thật (Word tự đếm); thụt dòng theo `06-NGHIEP-VU`.
+- **Thì** cấp 1 = `Điều 1.`, cấp 2 = `1.` (hoặc `1.1` theo KB-A10), cấp 3 = `a)`, cấp 4 = `(i)`; số là list thật (Word tự đếm); thụt dòng theo `06-NGHIEP-VU`.
 - Chấp nhận: chèn thêm một Điều vào giữa → toàn bộ số sau tự cập nhật; không có số nào gõ tay.
 
 ### KB-A2 (P0) Áp bộ đánh số "Quy định nội bộ"
@@ -18,8 +18,16 @@ Mỗi kịch bản có ID (`KB-xx`) — test, commit và issue phải trích ID 
 - **Khi** bấm Tab/Shift+Tab hoặc nút "Tăng cấp/Giảm cấp" (cũng có phím tắt).
 - **Thì** đoạn đổi cấp, số tự đổi đúng kiểu; không đổi nội dung chữ.
 
+### KB-A9 (P0) Điểm theo bảng chữ cái tiếng Việt
+- **Khi** một khoản có từ 5 điểm trở lên **thì** số là `a) b) c) d) đ) e) g) h) i) k)…`, về `a)` ở khoản mới; Tiết dưới mọi điểm đếm lại từ `(i)`.
+- **Khi** chèn/xóa điểm rồi bấm "Sắp lại thứ tự điểm" **thì** dãy đúng lại; bấm lần 2 không đổi gì; Ctrl+Z hoàn tác một lần.
+
+### KB-A10 (P1) Chọn kiểu Khoản
+- **Khi** chọn `1.` hoặc `1.1` ở ô "Kiểu Khoản" **thì** văn bản đang dùng hồ sơ đó đổi số ngay, lựa chọn được lưu; văn bản khác không bị đụng tới.
+
 ### KB-A4 (P0) Chuyển số gõ tay thành list thật
-- **Cho** văn bản có "Điều 1.", "1.1", "a)" gõ bằng tay.
+- **Cho** văn bản có "Điều 1.", "1." hoặc "1.1", "a)" gõ bằng tay.
+- Khoản/Điểm/Tiết chỉ được chuyển khi nằm trong một Điều; danh sách ở phần đầu (bên A, bên B) và ở phụ lục giữ nguyên.
 - **Khi** chọn "Chuyển số gõ tay → đánh số tự động".
 - **Thì** phần số gõ tay bị xóa khỏi text, thay bằng list thật cùng cấp; văn bản sai thứ tự (nhảy số 1,2,4) được đánh lại đúng. Có bước **xem trước** danh sách thay đổi.
 

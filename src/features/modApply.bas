@@ -22,6 +22,7 @@ Public Sub ApplyLevelToRange(ByVal rng As Range, ByVal level As Long, Optional B
     For Each p In rng.Paragraphs
         p.Style = doc.Styles(st)
     Next p
+    modPoints.FixRange rng, prof
     modUndo.EndUndo
     Exit Sub
 EH:
@@ -53,6 +54,7 @@ Public Sub ChangeLevelRange(ByVal rng As Range, ByVal delta As Long, Optional By
         End If
         If nw > 0 Then p.Style = doc.Styles(modProfile.LevelStyle(prof, nw))
     Next p
+    modPoints.FixRange rng, prof
     modUndo.EndUndo
     Exit Sub
 EH:

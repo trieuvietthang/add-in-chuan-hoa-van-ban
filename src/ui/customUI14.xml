@@ -22,6 +22,11 @@
           <separator id="sepCap"/>
           <button id="btnUp" label="Tăng cấp" tag="1" onAction="modRibbon.OnChangeLevel" imageMso="IndentIncrease"/>
           <button id="btnDown" label="Giảm cấp" tag="-1" onAction="modRibbon.OnChangeLevel" imageMso="IndentDecrease"/>
+          <button id="btnFixPoints" label="Sắp lại thứ tự điểm" onAction="modRibbon.OnFixPoints" imageMso="NumberingRestart"
+                  screentip="Sắp lại a, b, c, d, đ, e, g…" supertip="Bấm sau khi chèn, xóa hoặc đổi chỗ các điểm bằng tay."/>
+          <dropDown id="ddKhoan" label="Kiểu Khoản" sizeString="1.1.1" getVisible="modRibbon.GetKhoanVisible"
+                    getItemCount="modRibbon.GetKhoanCount" getItemLabel="modRibbon.GetKhoanLabel"
+                    getSelectedItemIndex="modRibbon.GetKhoanIndex" onAction="modRibbon.OnKhoanSelect"/>
         </group>
         <group id="grpChuyen" label="Chuyển đổi">
           <button id="btnConvert" label="Số gõ tay → tự động" size="large" onAction="modRibbon.OnConvertTyped" imageMso="NumberingRestart"/>

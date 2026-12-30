@@ -223,6 +223,7 @@ Public Sub OnEditProfile(ByVal control As IRibbonControl)
     On Error GoTo EH
     frmProfile.Show
     modSpell.ResetConfig
+    If Not mRibbon Is Nothing Then mRibbon.Invalidate
     Exit Sub
 EH:
     Report "OnEditProfile"
@@ -283,6 +284,57 @@ Public Sub OnLevel(ByVal control As IRibbonControl)
     Exit Sub
 EH:
     Report "OnLevel"
+End Sub
+
+' ---- Kieu so Khoan (1. / 1.1): luu vao ho so, van ban dang mo doi ngay ----
+Private Function KhoanItem(ByVal i As Long) As String
+    Dim a() As String
+    a = Split(modPoints.KhoanChoices(CurrentProfile()), ";")
+    If i <= UBound(a) Then KhoanItem = a(i)
+End Function
+
+Public Sub GetKhoanCount(ByVal control As IRibbonControl, ByRef returnedVal As Variant)
+    On Error Resume Next
+    returnedVal = 0
+    returnedVal = UBound(Split(modPoints.KhoanChoices(CurrentProfile()), ";"))
+    If returnedVal < 0 Then returnedVal = 0
+End Sub
+
+Public Sub GetKhoanLabel(ByVal control As IRibbonControl, ByVal index As Long, ByRef returnedVal As Variant)
+    On Error Resume Next
+    returnedVal = KhoanItem(index + 1)
+End Sub
+
+Public Sub GetKhoanIndex(ByVal control As IRibbonControl, ByRef returnedVal As Variant)
+    On Error Resume Next
+    returnedVal = 0
+    returnedVal = CLng(Val(KhoanItem(0)))
+End Sub
+
+Public Sub GetKhoanVisible(ByVal control As IRibbonControl, ByRef returnedVal As Variant)
+    On Error Resume Next
+    returnedVal = False
+    returnedVal = (Len(modPoints.KhoanChoices(CurrentProfile())) > 0)
+End Sub
+
+Public Sub OnKhoanSelect(ByVal control As IRibbonControl, ByVal id As String, ByVal index As Long)
+    On Error GoTo EH
+    modPoints.SetKhoanChoice ActiveDocument, CurrentProfile(), index
+    If Not mRibbon Is Nothing Then mRibbon.Invalidate
+    Exit Sub
+EH:
+    Report "OnKhoanSelect"
+End Sub
+
+' ---- Sap lai thu tu diem sau khi chen/xoa bang tay ----
+Public Sub OnFixPoints(ByVal control As IRibbonControl)
+    On Error GoTo EH
+    Dim n As Long
+    n = modPoints.FixDoc(ActiveDocument, CurrentProfile())
+    If n = 0 Then MsgBox modStrings.T("points.none"), vbInformation Else MsgBox Msg1("points.done", CStr(n)), vbInformation
+    Exit Sub
+EH:
+    Report "OnFixPoints"
 End Sub
 
 ' ---- Tang / giam cap (tag = +1 / -1) ----

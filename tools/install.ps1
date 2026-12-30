@@ -22,7 +22,9 @@ function Confirm-Step([string]$msg) {
     return ($a -match '^(y|yes|c|co|có)$')
 }
 
-if (Get-Process WINWORD -ErrorAction SilentlyContinue) {
+# Chỉ xét Word trong phiên Windows hiện tại (cài vào %APPDATA% của người dùng này; Word của tài khoản khác không liên quan)
+$sid = (Get-Process -Id $PID).SessionId
+if (Get-Process WINWORD -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $sid }) {
     throw 'Word đang mở. Hãy lưu và đóng Word rồi chạy lại.'
 }
 

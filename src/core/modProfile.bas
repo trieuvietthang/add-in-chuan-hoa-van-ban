@@ -49,9 +49,30 @@ Public Function LevelStyle(ByVal prof As Object, ByVal level As Long) As String
     LevelStyle = PGet(prof, LevelKey(level, "style"))
 End Function
 
+' Cap dung chu cai tieng Viet (numstyle=vietletter) can them 3 cap phu trong danh sach Word; 0 neu khong co hoac vuot 9 cap
+Public Function VietLevel(ByVal prof As Object) As Long
+    Dim i As Long
+    If LevelCount(prof) > 6 Then Exit Function
+    For i = 1 To LevelCount(prof)
+        If LCase$(PGet(prof, LevelKey(i, "numstyle"))) = "vietletter" Then
+            VietLevel = i
+            Exit Function
+        End If
+    Next i
+End Function
+
 ' Tra ve cap (1..n) cua mot ten style trong ho so; 0 neu khong thuoc ho so
 Public Function LevelOfStyle(ByVal prof As Object, ByVal styleName As String) As Long
     Dim i As Long
+    If styleName Like "*_[2-4]" Then        ' style phu cua diem (03Diem_2...) thuoc cung cap voi style goc
+        i = VietLevel(prof)
+        If i > 0 Then
+            If StrComp(LevelStyle(prof, i), Left$(styleName, Len(styleName) - 2), vbTextCompare) = 0 Then
+                LevelOfStyle = i
+                Exit Function
+            End If
+        End If
+    End If
     For i = 1 To LevelCount(prof)
         If StrComp(LevelStyle(prof, i), styleName, vbTextCompare) = 0 Then
             LevelOfStyle = i

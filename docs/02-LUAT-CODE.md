@@ -51,6 +51,7 @@
 
 ## 8. Hiệu năng
 - Duyệt `Paragraphs` bằng `For Each` hoặc lấy `Range` rồi `.Paragraphs`, tránh `Paragraphs(i)` trong vòng lặp lớn (O(n²)).
+- Đọc định dạng đoạn qua `Set f = p.Format` rồi `f.Alignment`, `f.LineSpacing`… (~0,03 ms); đọc thẳng `p.Alignment`, `p.LineSpacing`… tốn ~0,8 ms mỗi thuộc tính (đo 2026-12-30). Chuẩn hóa 3.000 đoạn: ISO 14 → 4 s, xem trước 21 → 6 s; NĐ 30 (thêm căn đều) còn ~10 s, **chưa đạt KB-E1** (5 s).
 - Gom thay đổi: áp Style cho cả `Range` thay vì từng đoạn khi có thể.
 - Lệnh trên văn bản > 500 đoạn hiện `StatusBar` tiến độ; có thể hủy bằng `DoEvents`+cờ.
 - `Scripting.Dictionary` chậm hẳn khi chứa hàng chục nghìn mục trở lên (đo 2026-11-26: thêm 136 nghìn khóa 2,0 s, tra 9 µs/lần so với 1 µs ở dict 1.000 mục). Bảng lớn (bigram) dùng bảng băm địa chỉ mở bằng mảng (`HashS`/`HSlot` trong `modSpell`).

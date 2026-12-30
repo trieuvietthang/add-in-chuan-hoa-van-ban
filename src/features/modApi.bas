@@ -30,6 +30,18 @@ Public Function ConvertTypedParas(ByVal docName As String, ByVal first As Long, 
     ConvertTypedParas = modConvert.ConvertTyped(RangeOf(docName, first, last), profileName)
 End Function
 
+Public Function FixPointsDoc(ByVal docName As String, ByVal profileName As String) As Long
+    FixPointsDoc = modPoints.FixDoc(Documents(docName), profileName)
+End Function
+
+Public Function KhoanChoices(ByVal profileName As String) As String
+    KhoanChoices = modPoints.KhoanChoices(profileName)
+End Function
+
+Public Sub SetKhoanChoice(ByVal docName As String, ByVal profileName As String, ByVal idx As Long)
+    modPoints.SetKhoanChoice Documents(docName), profileName, idx
+End Sub
+
 Public Function PreviewNormalize(ByVal docName As String, ByVal profileName As String, ByVal stdName As String) As String
     PreviewNormalize = modNormalize.PreviewStandard(Documents(docName), profileName, stdName)
 End Function

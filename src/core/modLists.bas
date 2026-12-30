@@ -11,7 +11,7 @@ Private Function NumStyleOf(ByVal n As String) As Long
         Case "upperroman": NumStyleOf = 1
         Case "lowerroman": NumStyleOf = 2
         Case "upperletter": NumStyleOf = 3
-        Case "lowerletter": NumStyleOf = 4
+        Case "lowerletter", "vietletter": NumStyleOf = 4
         Case "bullet": NumStyleOf = 23
         Case Else: NumStyleOf = 0
     End Select
@@ -67,18 +67,59 @@ Private Sub EnsureStyle(ByVal doc As Document, ByVal prof As Object, ByVal level
     If ol >= 1 And ol <= 9 Then st.ParagraphFormat.OutlineLevel = ol Else st.ParagraphFormat.OutlineLevel = 10
 End Sub
 
-Private Sub ConfigLevel(ByVal lt As ListTemplate, ByVal prof As Object, ByVal level As Long)
-    Dim tr As String, rh As String, np As Single, tp As Single
+' ---- Diem tieng Viet: cap goc v + 3 cap phu (v+1: d gach, v+2: g h i, v+3: k l m...). Cap ho so sau v lui 3 bac trong danh sach ----
+Private Function VariantStyle(ByVal doc As Document, ByVal baseName As String, ByVal k As Long) As String
+    Dim st As Style, nm As String
+    nm = baseName & "_" & CStr(k + 1)
+    mStg = "style.variant " & nm
+    On Error Resume Next
+    Set st = doc.Styles(nm)
+    On Error GoTo 0
+    If st Is Nothing Then
+        Set st = doc.Styles.Add(nm, 1)
+        st.BaseStyle = doc.Styles(baseName)     ' phong, co, gian dong di theo style goc
+        st.Font = doc.Styles(baseName).Font
+        st.ParagraphFormat = doc.Styles(baseName).ParagraphFormat
+    End If
+    ' Enter sau "d gach)" phai ra "e)" (style goc)
+    If k = 1 Then st.NextParagraphStyle = baseName Else st.NextParagraphStyle = nm
+    VariantStyle = nm
+End Function
+
+Private Function FormatOf(ByVal prof As Object, ByVal level As Long, ByVal v As Long, ByVal k As Long) As String
+    Dim s As String, i As Long
+    s = modProfile.PGet(prof, modProfile.LevelKey(level, "format"), "%" & CStr(level) & ".")
+    If v > 0 Then
+        For i = modProfile.LevelCount(prof) To v + 1 Step -1
+            s = Replace(s, "%" & CStr(i), "%" & CStr(i + 3))
+        Next i
+        If level = v And k = 1 Then s = Replace(s, "%" & CStr(v), ChrW(273))
+        If level = v And k > 1 Then s = Replace(s, "%" & CStr(v), "%" & CStr(v + k))
+    End If
+    FormatOf = s
+End Function
+
+Private Function ResetOf(ByVal prof As Object, ByVal level As Long, ByVal v As Long) As Long
+    ResetOf = CLng(Val(modProfile.PGet(prof, modProfile.LevelKey(level, "resetonhigher"), CStr(level - 1))))
+    If v > 0 And ResetOf >= v Then ResetOf = ResetOf + 3
+End Function
+
+' k = 0: cap binh thuong / cap goc; 1..3: cap phu cua diem tieng Viet
+Private Sub ConfigLevel(ByVal lt As ListTemplate, ByVal prof As Object, ByVal level As Long, ByVal v As Long, ByVal k As Long, ByVal styleName As String)
+    Dim tr As String, np As Single, tp As Single, fmt As String, ns As Long
+    fmt = FormatOf(prof, level, v, k)
+    ns = NumStyleOf(modProfile.PGet(prof, modProfile.LevelKey(level, "numstyle"), "arabic"))
+    If k = 1 Then ns = 0
     np = CentimetersToPoints(Val(modProfile.PGet(prof, modProfile.LevelKey(level, "numpos"), "0")))
     tp = CentimetersToPoints(Val(modProfile.PGet(prof, modProfile.LevelKey(level, "textpos"), "0")))
     tr = LCase$(modProfile.PGet(prof, modProfile.LevelKey(level, "trailing"), "tab"))
-    With lt.ListLevels(level)
+    With lt.ListLevels(level + k + IIf(v > 0 And level > v, 3, 0))
         mStg = "lvl" & CStr(level) & ".format"
-        .NumberFormat = modProfile.PGet(prof, modProfile.LevelKey(level, "format"), "%" & CStr(level) & ".")
+        .NumberFormat = fmt
         mStg = "lvl" & CStr(level) & ".numstyle"
-        .NumberStyle = NumStyleOf(modProfile.PGet(prof, modProfile.LevelKey(level, "numstyle"), "arabic"))
+        .NumberStyle = ns
         mStg = "lvl" & CStr(level) & ".format2"
-        .NumberFormat = modProfile.PGet(prof, modProfile.LevelKey(level, "format"), "%" & CStr(level) & ".")
+        .NumberFormat = fmt
         mStg = "lvl" & CStr(level) & ".trailing"
         If tr = "space" Then
             .TrailingCharacter = 1
@@ -94,23 +135,19 @@ Private Sub ConfigLevel(ByVal lt As ListTemplate, ByVal prof As Object, ByVal le
         .TextPosition = tp
         .TabPosition = tp
         mStg = "lvl" & CStr(level) & ".startat"
-        .StartAt = 1
+        .StartAt = Choose(k + 1, 1, 1, 7, 11)      ' g = chu thu 7, k = chu thu 11 trong day chu cua Word
         mStg = "lvl" & CStr(level) & ".reset"
-        rh = modProfile.PGet(prof, modProfile.LevelKey(level, "resetonhigher"), "")
-        If Len(rh) = 0 Then
-            .ResetOnHigher = level - 1
-        Else
-            .ResetOnHigher = CLng(Val(rh))
-        End If
+        .ResetOnHigher = ResetOf(prof, level, v)
         mStg = "lvl" & CStr(level) & ".link"
-        If Len(modProfile.LevelStyle(prof, level)) > 0 Then .LinkedStyle = modProfile.LevelStyle(prof, level)
+        If Len(styleName) > 0 Then .LinkedStyle = styleName
     End With
 End Sub
 
 Public Sub EnsureProfile(ByVal doc As Document, ByVal prof As Object)
-    Dim n As Long, i As Long, lt As ListTemplate, nm As String, en As Long, ed As String
+    Dim n As Long, i As Long, k As Long, v As Long, lt As ListTemplate, nm As String, en As Long, ed As String
     On Error GoTo EH
     n = modProfile.LevelCount(prof)
+    v = modProfile.VietLevel(prof)
     nm = "STC_" & modProfile.PGet(prof, "profile.name")
     mStg = "lt.find"
     Set lt = FindListTemplate(doc, nm)
@@ -122,8 +159,13 @@ Public Sub EnsureProfile(ByVal doc As Document, ByVal prof As Object)
     End If
     For i = 1 To n
         EnsureStyle doc, prof, i
-        ConfigLevel lt, prof, i
+        ConfigLevel lt, prof, i, v, 0, modProfile.LevelStyle(prof, i)
     Next i
+    If v > 0 Then
+        For k = 1 To 3
+            ConfigLevel lt, prof, v, v, k, VariantStyle(doc, modProfile.LevelStyle(prof, v), k)
+        Next k
+    End If
     Exit Sub
 EH:
     en = Err.Number: ed = Err.Description

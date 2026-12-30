@@ -21,11 +21,13 @@ Add-in cho Word (Windows) giúp đánh số điều khoản, chuẩn hóa thể 
 |---|---|---|
 | Hồ sơ | Loại văn bản | Chọn Hợp đồng / Quy định nội bộ / Công văn. Quyết định kiểu đánh số và style. |
 | Đánh số | Nút cấp 1…6, Tăng/Giảm cấp | Gán cấp (Chương/Mục/Điều/Khoản/Điểm/Tiết, hoặc I. 1. 1.1. a) (i) với công văn) cho đoạn đang chọn. Số tự cập nhật khi chèn/xóa. |
-| Chuyển đổi | Số gõ tay → tự động | Tìm số gõ tay ("Điều 1.", "1.1", "a)"), cho xem danh sách, rồi chuyển thành đánh số thật. |
+| Đánh số | Sắp lại thứ tự điểm | Bấm sau khi chèn, xóa hoặc đổi chỗ các điểm bằng tay để dãy đúng lại a, b, c, d, đ, e, g… |
+| Đánh số | Kiểu Khoản | Chọn `1.` hoặc `1.1`. Văn bản đang mở đổi ngay; lựa chọn được nhớ cho các văn bản sau. |
+| Chuyển đổi | Số gõ tay → tự động | Tìm số gõ tay ("Điều 1.", "1." hoặc "1.1", "a)"), cho xem danh sách, rồi chuyển thành đánh số thật. Khoản, điểm nằm ngoài các Điều (phần đầu, phụ lục) giữ nguyên. |
 | Mục lục | Chèn / Cập nhật | Mục lục chuẩn theo các cấp của hồ sơ; số trang tự cập nhật. |
 | Dẫn chiếu | Kiểm tra, Lỗi tiếp theo, Chuyển thành tự động, Cập nhật, Chèn dẫn chiếu Điều | Phát hiện dẫn chiếu "Điều N" trỏ tới Điều không có, trùng tên Điều khác, khoản/điểm không tồn tại; chuyển dẫn chiếu gõ tay thành dẫn chiếu tự động đổi số theo Điều. Dẫn chiếu tới văn bản khác ("Điều 62 Quyết định số …") được bỏ qua. |
 | Chính tả | Kiểm tra chính tả, Lỗi tiếp theo | Chỉ **báo**, không tự sửa. Xem mục 4. |
-| Chuẩn hóa | Chuẩn (NĐ 30/2020 hoặc ISO 9001), Chuẩn hóa trang & phông | Lề, khổ giấy, phông, cỡ chữ, giãn dòng, thụt dòng, số trang. Chữ không đổi. Có thông báo tóm tắt trước khi áp dụng. |
+| Chuẩn hóa | Chuẩn (NĐ 30/2020 hoặc ISO 9001), Chuẩn hóa trang & phông | Lề, khổ giấy, phông, cỡ chữ, giãn dòng, thụt dòng, căn đều hai bên (NĐ 30), số trang (NĐ 30: giữa lề trên, ẩn trang đầu; ISO: chân trang). Số trang cũ đặt riêng một dòng ở phía kia được gỡ; dòng có chữ như "Trang 1" giữ nguyên. Chữ không đổi. Có thông báo tóm tắt trước khi áp dụng. |
 
 ## 4. Kiểm tra chính tả
 Mã lỗi hiện trong hộp thoại tóm tắt:

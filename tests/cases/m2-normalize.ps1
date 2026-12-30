@@ -6,8 +6,9 @@ function Get-Snap($d) {
             $p = $d.Paragraphs.Item($_)
             '{0}/{1}/{2:N1}/{3:N1}/{4:N1}' -f $p.Range.Font.Name, $p.Range.Font.Size, $p.LineSpacing, $p.SpaceAfter, $p.SpaceBefore })
     $s = $d.Sections.Item(1).PageSetup
-    $ft = [int]$d.Sections.Item(1).Footers.Item(1).Range.Fields.Count
-    return ($ps -join ';') + ('#{0:N1}/{1:N1}/{2:N1}/{3:N1}/{4:N1}#F{5}' -f $s.PageWidth, $s.TopMargin, $s.BottomMargin, $s.LeftMargin, $s.RightMargin, $ft)
+    $ft = "$($d.Sections.Item(1).Footers.Item(1).Range.Fields.Count)H$($d.Sections.Item(1).Headers.Item(1).Range.Fields.Count)"
+    $al = @(1..$d.Paragraphs.Count | ForEach-Object { $d.Paragraphs.Item($_).Alignment }) -join ""
+    return ($ps -join ';') + ('#{0:N1}/{1:N1}/{2:N1}/{3:N1}/{4:N1}#F{5}' -f $s.PageWidth, $s.TopMargin, $s.BottomMargin, $s.LeftMargin, $s.RightMargin, $ft) + "A$al"
 }
 
 function New-M2Doc($w) {
@@ -31,6 +32,80 @@ function New-M2Doc($w) {
     $tb.Cell(1, 1).Range.Text = 'O mot'; $tb.Cell(1, 2).Range.Text = 'O hai'
     $tb.Range.Font.Name = 'Verdana'; $tb.Range.Font.Size = 9
     return $d
+}
+
+# Số trang: chuyển số do bản cũ đặt ở chân trang, giữ chữ của người dùng, văn bản nhiều section. Gọi trong Invoke-M2Tests (dùng Add-Res ở đó).
+function Invoke-Norm($w, $d, $std) { [int](Invoke-Macro $w 'modApi.NormalizeDoc' @([string]$d.Name, 'HopDong', [string]$std)) }
+function Get-HfText($hf) { ([string]$hf.Range.Text) -replace '\r', '/' }
+
+function Invoke-M2PageNumberTests($w) {
+    # a) chân trang có chữ + số trang ở đoạn cuối (đúng kiểu bản cũ tạo ra)
+    $d = New-TestDoc $w ('Mot', 'Hai')
+    $ft = $d.Sections.Item(1).Footers.Item(1)
+    $ft.Range.Text = 'Cong ty ABC'; $ft.Range.InsertParagraphAfter()
+    $r = $ft.Range.Paragraphs.Last.Range; $r.Collapse(1); [void]$d.Fields.Add($r, 33); $ft.Range.Paragraphs.Last.Alignment = 1
+    $d.UndoClear(); [void](Invoke-Norm $w $d 'ND30')
+    $sec = $d.Sections.Item(1)
+    Add-Res 'KB-B1 so-cu-chan-trang' ($sec.Headers.Item(1).Range.Fields.Count -eq 1 -and $sec.Footers.Item(1).Range.Fields.Count -eq 0) "h=$($sec.Headers.Item(1).Range.Fields.Count) f=$($sec.Footers.Item(1).Range.Fields.Count)"
+    $p = $sec.Footers.Item(1).Range.Paragraphs
+    Add-Res 'KB-B1 giu-chu-chan-trang' ((Get-HfText $sec.Footers.Item(1)) -eq 'Cong ty ABC/' -and $p.Item(1).Alignment -eq 0) "[$(Get-HfText $sec.Footers.Item(1))] align=$($p.Item(1).Alignment)"
+    $n2 = Invoke-Norm $w $d 'ND30'
+    Add-Res 'KB-B1 so-cu idempotent' ($n2 -eq 0) "lần 2=$n2"
+    # đổi sang ISO (chân trang, hiện cả trang đầu): không còn hai số
+    [void](Invoke-Norm $w $d 'ISO9001'); $sec = $d.Sections.Item(1)
+    Add-Res 'KB-B1 doi-chuan-ISO' ($sec.Headers.Item(1).Range.Fields.Count -eq 0 -and $sec.Footers.Item(1).Range.Fields.Count -eq 1 -and (Get-HfText $sec.Footers.Item(1)) -like 'Cong ty ABC/*' -and $sec.PageSetup.DifferentFirstPageHeaderFooter -eq 0) (Get-HfText $sec.Footers.Item(1))
+    $d.Close(0)
+
+    # b) "Trang X" do người dùng tự gõ: không xóa
+    $d = New-TestDoc $w ('Mot', 'Hai')
+    $ft = $d.Sections.Item(1).Footers.Item(1); $ft.Range.Text = 'Trang '
+    $r = $ft.Range; [void]$r.MoveEnd(1, -1); $r.Collapse(0); [void]$d.Fields.Add($r, 33)
+    [void](Invoke-Norm $w $d 'ND30')
+    Add-Res 'KB-B1 giu-so-trang-tu-go' ((Get-HfText $d.Sections.Item(1).Footers.Item(1)) -like 'Trang *') (Get-HfText $d.Sections.Item(1).Footers.Item(1))
+    $d.Close(0)
+
+    # c) số trang nằm trong content control (kiểu Insert > Page Number của Word)
+    $d = New-TestDoc $w ('Mot', 'Hai')
+    $ft = $d.Sections.Item(1).Footers.Item(1); [void]$d.Fields.Add($ft.Range, 33)
+    [void]$ft.Range.ContentControls.Add(0, $ft.Range.Paragraphs.Item(1).Range)
+    [void](Invoke-Norm $w $d 'ND30'); $ft = $d.Sections.Item(1).Footers.Item(1)
+    Add-Res 'KB-B1 so-trong-content-control' ($ft.Range.Fields.Count -eq 0 -and $ft.Range.ContentControls.Count -eq 0) "f=$($ft.Range.Fields.Count) cc=$($ft.Range.ContentControls.Count)"
+    $d.Close(0)
+
+    # d) hai section: chỉ ẩn ở trang thứ nhất của văn bản; section 3 đánh số lại từ 1 (phụ lục) thì ẩn trang đầu của nó
+    $d = New-TestDoc $w ('Mot', 'Hai', 'Ba')
+    $d.Paragraphs.Item(3).Range.InsertBreak(2); $d.Paragraphs.Item(2).Range.InsertBreak(2)
+    foreach ($x in $d.Sections) { $x.PageSetup.DifferentFirstPageHeaderFooter = -1 }   # trạng thái bản cũ để lại
+    $pn = $d.Sections.Item(3).Headers.Item(1).PageNumbers; $pn.RestartNumberingAtSection = $true; $pn.StartingNumber = 1
+    [void](Invoke-Norm $w $d 'ND30')
+    $df = @($d.Sections | ForEach-Object { [int]($_.PageSetup.DifferentFirstPageHeaderFooter -ne 0) }) -join ''
+    $hf = @($d.Sections | ForEach-Object { $_.Headers.Item(1).Range.Fields.Count }) -join ''
+    Add-Res 'KB-B1 nhieu-section' ($df -eq '101' -and $hf -eq '111') "khac-trang-dau=$df so=$hf"
+    Add-Res 'KB-B1 nhieu-section idempotent' ((Invoke-Norm $w $d 'ND30') -eq 0)
+    $d.Close(0)
+
+    # e) section 2 có tiêu đề riêng ở trang đầu: giữ nội dung, thêm số vào tiêu đề đó
+    $d = New-TestDoc $w ('Mot', 'Hai'); $d.Paragraphs.Item(2).Range.InsertBreak(2)
+    $s2 = $d.Sections.Item(2); $s2.PageSetup.DifferentFirstPageHeaderFooter = -1
+    $s2.Headers.Item(2).LinkToPrevious = $false; $s2.Headers.Item(2).Range.Text = 'PHU LUC'
+    [void](Invoke-Norm $w $d 'ND30'); $h2 = $d.Sections.Item(2).Headers.Item(2)
+    Add-Res 'KB-B1 giu-tieu-de-trang-dau' ((Get-HfText $h2) -like 'PHU LUC/*' -and $h2.Range.Fields.Count -eq 1) (Get-HfText $h2)
+    $d.Close(0)
+}
+
+# Căn đều hai bên (mục II.6.e): chỉ đoạn thân văn bản đang căn trái; không đụng căn giữa/phải, bảng, đoạn có ngắt dòng mềm
+function Invoke-M2AlignTests($w) {
+    $d = New-TestDoc $w ('Giua', 'Phai', 'Than van ban', "Dong mot$([char]11)Dong hai", 'De muc', 'Cuoi')
+    $d.Paragraphs.Item(1).Alignment = 1; $d.Paragraphs.Item(2).Alignment = 2; $d.Paragraphs.Item(5).OutlineLevel = 1
+    $d.Content.InsertParagraphAfter(); $tb = $d.Tables.Add($d.Paragraphs.Last.Range, 1, 1); $tb.Cell(1, 1).Range.Text = 'O'
+    $d.UndoClear()
+    $pv = [string](Invoke-Macro $w 'modApi.PreviewNormalize' @([string]$d.Name, 'HopDong', 'ND30'))
+    Add-Res 'KB-B1 can-deu xem-truoc' ($pv -match 'norm\.align\|2') ($pv -replace "`n", ' ')
+    [void](Invoke-Norm $w $d 'ND30')
+    $a = @(1..6 | ForEach-Object { $d.Paragraphs.Item($_).Alignment }) -join ''
+    Add-Res 'KB-B1 can-deu chon-loc' ($a -eq '123003' -and $tb.Range.Paragraphs.Item(1).Alignment -eq 0) "$a bang=$($tb.Range.Paragraphs.Item(1).Alignment)"
+    Add-Res 'KB-B1 can-deu idempotent' ((Invoke-Norm $w $d 'ND30') -eq 0)
+    $d.Close(0)
 }
 
 function Invoke-M2Tests($w) {
@@ -68,7 +143,10 @@ function Invoke-M2Tests($w) {
         Add-Res 'KB-F1 chu-khong-doi' ((Join-Arr (Get-Texts $d)) -eq (Join-Arr $texts0))
         Add-Res 'KB-F1 khong-mat-cmt-fn-bang' ($d.Comments.Count -eq $cm0 -and $d.Footnotes.Count -eq $fn0 -and $d.Tables.Count -eq $tb0) "$($d.Comments.Count)/$($d.Footnotes.Count)/$($d.Tables.Count)"
         $sec = $d.Sections.Item(1)
-        Add-Res 'KB-B1 so-trang' ($sec.Footers.Item(1).Range.Fields.Count -eq 1 -and $sec.PageSetup.DifferentFirstPageHeaderFooter -ne 0) "fields=$($sec.Footers.Item(1).Range.Fields.Count)"
+        # NĐ 30/2020, Phụ lục I, Phần I, mục I.7: giữa lề trên, không hiện ở trang thứ nhất
+        $h = $sec.Headers.Item(1).Range; $ff = $sec.Footers.Item(1).Range
+        Add-Res 'KB-B1 so-trang' ($h.Fields.Count -eq 1 -and $h.Paragraphs.Last.Alignment -eq 1 -and $ff.Fields.Count -eq 0 -and $sec.PageSetup.DifferentFirstPageHeaderFooter -ne 0) "header=$($h.Fields.Count) footer=$($ff.Fields.Count)"
+        Add-Res 'KB-B1 can-deu' ($d.Paragraphs.Item(5).Alignment -eq 3) "align=$($d.Paragraphs.Item(5).Alignment)"
         $snap1 = Get-Snap $d
 
         # --- Idempotent
@@ -84,6 +162,9 @@ function Invoke-M2Tests($w) {
         Add-Res 'KB-B2 ISO co-12' ($bad.Count -eq 0 -and $n3 -gt 0) "đoạn sai: $($bad -join ',')"
         Add-Res 'KB-B3 ISO gian-1.2' (Near $d.Paragraphs.Item(5).LineSpacing 14.4 0.2) "$($d.Paragraphs.Item(5).LineSpacing)"
         $d.Close(0)
+
+        Invoke-M2PageNumberTests $w
+        Invoke-M2AlignTests $w
 
         # --- Undo: 1 lần Ctrl+Z về đúng trạng thái ban đầu
         $d = New-M2Doc $w
